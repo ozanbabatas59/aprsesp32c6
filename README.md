@@ -1,29 +1,22 @@
-APRS Türkiye'den TA2DBP Burak Durhan'ın teknik katkılarıyla mevcut yazılımı bir adım daha ileri taşıdık. Güncel sürümün saha ve donanım doğrulaması ESP32-C6 üzerinde başarıyla tamamlandı. TA1XC Ozan.
+ESP32-C6 APRS-IS Web Beacon & Mesajlaşma Düğümü
 
-# ESP32-C6 SuperMini APRS-IS İstasyonu
+Bu firmware, amatör telsizciler için RF bağlantısı gerektirmeden doğrudan APRS-IS omurgasına çıkan bir IP beacon ve mesajlaşma düğümüdür (ESP32C6-APRS 1.4). Ev/ofis Wi-Fi'si üzerinden konum paketi (=) basar, TCPIP* yoluyla mesaj gönderir, kendi çağrı işaretinize (buildStation()) düşen :: mesajlarını oturum pencerelerinde yakalar ve tüm ayarları aprs.local üzerinden yönetmenize izin verir.
 
-RF verici gerektirmeden **APRS-IS** ağına bağlanan, Türkçe web arayüzlü ESP32-C6 SuperMini yazılımı.
+Önemli Not: Bu bir RF digipeater veya iGate değildir; TCPIP* üzerinden çalışan bir APRS-IS istemcisidir. Kendi çağrı işaretiniz ve geçerli passcode değerinizle kullanın.
 
-> **Güvenlik ve Kullanım Notu:** Web arayüzü HTTP (TLS yok) kullanır; güvenilir ağlarda çalıştırın. Parolalar ve APRS passcode NVS'de düz metin tutulur. Bu yazılım RF yayını yapmaz.
-
-## Gereksinimler
-- **Donanım:** ESP32-C6 Mini ve USB-C kablo
-- **Yazılım:** ESP32-C6 destekli güncel **ESP32 Arduino Core**
-- **Kütüphaneler (Core ile gelir):** `WiFi`, `WebServer`, `WiFiClient`, `Preferences`, `DNSServer`, `nvs_flash`
-
-## Derleme ve Yükleme
-1. Kodu kaydedin.
-2. Kart olarak **ESP32-C6 Dev Module** (veya SuperMini profili) seçin.
-3. **USB CDC On Boot** seçeneğini aktif edin (seri `DIAG` çıktısı için).
-4. Kodu yükleyin ve `115200` baud Seri Monitör'ü açın.
-
-## İlk Kurulum
-1. Cihaz yapılandırılmamışsa `APRS-C6-KURULUM` hotspot'unu yayınlar (varsayılan parola kodda `c1234567`).
-2. `http://192.168.4.1` adresine gidin.
-3. Wi-Fi SSID/parola, çağrı işareti, 5 haneli APRS passcode, en az 12 karakter yönetici parolası, yorum ve koordinatları girin.
-4. Kaydettikten sonra cihaz ~1 saniye içinde Wi-Fi'ye bağlanır.
-
-## Web Rotaları
-- `/` — Durum paneli, son paket/mesaj ve manuel beacon butonu
-- `/settings` — İstasyon/Wi-Fi/AP ayarları ve `FABRIKA` sıfırlama
-- `/messages` — APRS mesaj gönderimi ve geçmişi
+İstasyon Kurulumu (QTH & Kimlik)
+Çağrı ve SSID: DEF_CALLSIGN ve DEF_SSID (örneğin TA1XXX ve -6) değerlerini ayarlayın; kod CALLSIGN + SSID birleşimini büyük harfe çevirip user girişinde ve hedef eşleştirmede kullanır.
+APRS Passcode: DEF_APRS_PASS alanına çağrı işaretinize ait doğrulama kodunu girin. Sunucu yanıtında verified görülmezse paketler salt okunur/doğrulanmamış sayılabilir.
+Konum ve Sembol: DEF_LAT (DDMM.MMN/S) ve DEF_LON (DDDMM.MME/W) koordinatlarını, birincil/ikincil sembolleri (symPri, symSec — varsayılan /-) ve comment alanındaki QRZ/istasyon bilgisini girin.
+Sunucu ve Periyot: Varsayılan sunucu/port 87.192.37.56:14580 (yerel/özel APRS-IS hub); delaySec 60–86400 sn aralığındadır (varsayılan 600 sn).
+Derleme ve Yükleme: web_ui.h (INDEX_HTML) ile birlikte Arduino-ESP32 / PlatformIO üzerinden yükleyin; 115200 baud monitörden IP'yi alın veya [http://aprs.local/](http://aprs.local/) adresini açın.
+Paket Formatları ve Operasyonel Davranış
+Konum Beacon'ı: <ISTASYON>>APRS,TCPIP*:=<LAT><symPri><LON><symSec><COMMENT>
+Mesaj Gönderimi: <ISTASYON>>APRS,TCPIP*::TARGET   :<METIN>{<ID> — hedef 9 karaktere boşlukla tamamlanır, mesaj 1–67 karakterle sınırlıdır.
+Filtre ve Loglama: Bağlantıda filter m/<ISTASYON> istenir; yalnızca target == buildStation() olan :: mesajları {id ACK etiketi ayıklanarak son 30 IN/OUT kaydına eklenir.
+Kalıcılık: Değişiklikler NVS (aprs_cfg) üzerinde tutulur; wifiSsid veya wifiPass değişirse istasyon otomatik yeniden bağlanır.
+Sahada Bilinmesi Gereken Kısıtlar
+Sürekli RX yok: Gelen mesajlar yalnızca aprsConnectAndLogin, sendAprsBeacon ve sendAprsMessage sırasındaki kısa okuma pencerelerinde yakalanır; kaçırdığınız trafiği aprs.fi bağlantısı üzerinden kontrol edin.
+Bloklayan TCP & HTTP: delay() ve readStringUntil() çağrıları beacon anında web arayüzünü geciktirebilir.
+Ağ güvenliği: Web panelinde parola veya TLS yoktur; port yönlendirme yapmayın.
+Ayrıştırıcı sınırı: extractJsonField hafif bir metin ayrıştırıcıdır; mesaj veya yorumlarda karmaşık kaçış karakterlerinden kaçının.
