@@ -1,4 +1,5 @@
 # ESP32-C6 APRS-IS Web Beacon ve Mesajlaşma
+Aprs Türkiyeden Burak Beye desteklerinden dolayı çok teşekkürler.
 
 Bu yazılım, telsiz (RF) kullanmadan Wi-Fi üzerinden doğrudan **APRS-IS** ağına bağlanan bir konum (beacon) ve mesajlaşma düğümüdür. Web arayüzü (`http://aprs.local`) üzerinden ayarlanır; ayarlar kapanıp açılsa bile hafızada (`Preferences` / NVS) kalır.
 
